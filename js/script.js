@@ -1,213 +1,168 @@
-/* ============================================================
-   Vasu Singh — Portfolio
-   Section navigation, mobile sidebar, card tilt,
-   contact form, accent switcher
-   ============================================================ */
+/* Vasu Singh / vasusingh.com: theme, nav, scroll state, reveal */
 
 (function () {
   "use strict";
 
-  /* ---------- Section navigation (scroll + click) ---------- */
-  const navLinks = document.querySelectorAll(".nav-link[data-section]");
-  const sections = document.querySelectorAll(".section");
-  const aside = document.querySelector(".aside");
+  var root = document.documentElement;
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  function setActiveNav(id) {
-    document.querySelectorAll(".nav .nav-link").forEach((link) => {
-      link.classList.toggle("active", link.getAttribute("data-section") === id);
-    });
+  function store(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* storage unavailable */ }
   }
 
-  function scrollToSection(id) {
-    const target = document.getElementById(id);
-    if (!target) return;
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
-    setActiveNav(id);
-  }
+  /* ---------- Theme ---------- */
+  var themeBtn = document.querySelector(".theme-toggle");
+  var themeMetas = document.querySelectorAll('meta[name="theme-color"]');
+  var THEME_COLORS = { light: "#FAF8F5", dark: "#0E1116" };
 
-  navLinks.forEach((link) => {
-    link.addEventListener("click", function (e) {
-      const id = this.getAttribute("data-section");
-      if (!id) return;
-      e.preventDefault();
-      scrollToSection(id);
-      if (aside.classList.contains("open")) closeAside();
-    });
-  });
-
-  /* Highlight nav link for the section in view while scrolling */
-  let scrollTicking = false;
-  function updateActiveOnScroll() {
-    const offset = window.innerHeight * 0.35;
-    let current = sections[0]?.id;
-    sections.forEach((section) => {
-      if (section.offsetTop - offset <= window.scrollY) {
-        current = section.id;
-      }
-    });
-    if (current) setActiveNav(current);
-  }
-
-  window.addEventListener(
-    "scroll",
-    () => {
-      if (!scrollTicking) {
-        scrollTicking = true;
-        requestAnimationFrame(() => {
-          updateActiveOnScroll();
-          scrollTicking = false;
-        });
-      }
-    },
-    { passive: true }
-  );
-
-  updateActiveOnScroll();
-
-  /* ---------- Mobile sidebar open/close ---------- */
-  const navToggler = document.querySelector(".nav-toggler");
-
-  function openAside() {
-    aside.classList.add("open");
-    navToggler.innerHTML = '<i class="fas fa-times"></i>';
-  }
-  function closeAside() {
-    aside.classList.remove("open");
-    navToggler.innerHTML = '<i class="fas fa-bars"></i>';
-  }
-  if (navToggler) {
-    navToggler.addEventListener("click", () => {
-      aside.classList.contains("open") ? closeAside() : openAside();
-    });
-  }
-
-  /* ---------- Card 3D tilt on mousemove ---------- */
-  const tiltCards = document.querySelectorAll(".card");
-  const MAX_TILT = 6;
-
-  tiltCards.forEach((card) => {
-    card.addEventListener("mousemove", (e) => {
-      const rect = card.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width - 0.5;
-      const y = (e.clientY - rect.top) / rect.height - 0.5;
-      card.style.transform =
-        `perspective(900px) rotateY(${x * MAX_TILT}deg) rotateX(${-y * MAX_TILT}deg) translateY(-3px)`;
-    });
-    card.addEventListener("mouseleave", () => {
-      card.style.transform = "";
-    });
-  });
-
-  /* ---------- Contact form ---------- */
-  // TODO: To send emails silently in-page, create a free Formspree form
-  // (https://formspree.io) pointed at mailvasusingh@gmail.com and replace
-  // the placeholder below with your endpoint, e.g. 'https://formspree.io/f/xxxxxxxx'.
-  // While left as the placeholder, the form gracefully falls back to a
-  // pre-filled mailto: link in the visitor's email client.
-  const FORMSPREE_ENDPOINT = 'YOUR_FORMSPREE_ENDPOINT';
-
-  const form = document.getElementById("contactForm");
-  const formNote = document.getElementById("formNote");
-  const submitBtn = document.getElementById("cf-submit");
-
-  function setNote(message, type) {
-    formNote.textContent = message;
-    formNote.className = "form-note" + (type ? " " + type : "");
-  }
-
-  function setLoading(isLoading) {
-    if (!submitBtn) return;
-    if (isLoading) {
-      submitBtn.disabled = true;
-      submitBtn.dataset.label = submitBtn.innerHTML;
-      submitBtn.innerHTML = '<span class="spinner"></span> Sending...';
-    } else {
-      submitBtn.disabled = false;
-      if (submitBtn.dataset.label) submitBtn.innerHTML = submitBtn.dataset.label;
+  function applyTheme(theme) {
+    root.setAttribute("data-theme", theme);
+    if (themeBtn) {
+      themeBtn.setAttribute("aria-label", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
     }
-  }
-
-  if (form) {
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-
-      const name = form.name.value.trim();
-      const email = form.email.value.trim();
-      const subject = form.subject.value.trim();
-      const message = form.message.value.trim();
-
-      if (!name || !email || !subject || !message) {
-        setNote("Please fill in all fields.", "error");
-        return;
-      }
-
-      // Fallback: no Formspree endpoint configured -> open mail client.
-      if (!FORMSPREE_ENDPOINT || FORMSPREE_ENDPOINT === "YOUR_FORMSPREE_ENDPOINT") {
-        const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
-        window.location.href =
-          `mailto:mailvasusingh@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-        setNote("Opening your email client...", "success");
-        form.reset();
-        return;
-      }
-
-      setLoading(true);
-      setNote("", "");
-
-      fetch(FORMSPREE_ENDPOINT, {
-        method: "POST",
-        headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, subject, message }),
-      })
-        .then((res) => {
-          setLoading(false);
-          if (res.ok) {
-            form.reset();
-            setNote("Thanks — your message has been sent. I'll be in touch soon.", "success");
-          } else {
-            setNote("Something went wrong. Please email me directly.", "error");
-          }
-        })
-        .catch(() => {
-          setLoading(false);
-          setNote("Network error. Please email me directly.", "error");
-        });
+    themeMetas.forEach(function (m) {
+      m.setAttribute("content", THEME_COLORS[theme]);
     });
   }
 
-  /* ---------- Accent switcher (re-imagined skin switcher) ---------- */
-  const themeSwitcher = document.getElementById("themeSwitcher");
-  const themeToggler = document.getElementById("themeToggler");
-  const swatches = document.querySelectorAll(".swatch");
-  const root = document.documentElement;
+  applyTheme(root.getAttribute("data-theme") === "dark" ? "dark" : "light");
 
-  if (themeToggler) {
-    themeToggler.addEventListener("click", () => themeSwitcher.classList.toggle("open"));
-  }
-
-  function applyAccent(accent, accentDim) {
-    root.style.setProperty("--accent", accent);
-    root.style.setProperty("--accent-dim", accentDim);
-  }
-
-  const savedAccent = localStorage.getItem("vs-accent");
-  const savedAccentDim = localStorage.getItem("vs-accent-dim");
-  if (savedAccent && savedAccentDim) {
-    applyAccent(savedAccent, savedAccentDim);
-    swatches.forEach((s) =>
-      s.classList.toggle("active", s.getAttribute("data-accent") === savedAccent)
-    );
-  }
-
-  swatches.forEach((swatch) => {
-    swatch.addEventListener("click", function () {
-      const accent = this.getAttribute("data-accent");
-      const accentDim = this.getAttribute("data-accent-dim");
-      applyAccent(accent, accentDim);
-      localStorage.setItem("vs-accent", accent);
-      localStorage.setItem("vs-accent-dim", accentDim);
-      swatches.forEach((s) => s.classList.remove("active"));
-      this.classList.add("active");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+      store("vs-theme", next);
     });
-  });
+  }
+
+  /* ---------- Header state on scroll ---------- */
+  var header = document.querySelector(".site-header");
+  function onScroll() {
+    if (header) header.classList.toggle("scrolled", window.scrollY > 8);
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  /* ---------- Mobile menu ---------- */
+  var menuBtn = document.querySelector(".menu-toggle");
+  var nav = document.getElementById("site-nav");
+  var desktopQuery = window.matchMedia("(min-width: 768px)");
+
+  function menuFocusables() {
+    var items = Array.prototype.slice.call(nav.querySelectorAll("a[href]"));
+    items.unshift(menuBtn);
+    return items;
+  }
+
+  function openMenu() {
+    nav.classList.add("open");
+    menuBtn.setAttribute("aria-expanded", "true");
+    menuBtn.setAttribute("aria-label", "Close menu");
+    var first = nav.querySelector("a[href]");
+    if (first) first.focus();
+  }
+
+  function closeMenu(returnFocus) {
+    nav.classList.remove("open");
+    menuBtn.setAttribute("aria-expanded", "false");
+    menuBtn.setAttribute("aria-label", "Open menu");
+    if (returnFocus) menuBtn.focus();
+  }
+
+  function isMenuOpen() {
+    return nav && nav.classList.contains("open");
+  }
+
+  if (menuBtn && nav) {
+    menuBtn.addEventListener("click", function () {
+      isMenuOpen() ? closeMenu(false) : openMenu();
+    });
+
+    nav.addEventListener("click", function (e) {
+      if (e.target.closest("a") && isMenuOpen()) closeMenu(false);
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (!isMenuOpen()) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeMenu(true);
+        return;
+      }
+      if (e.key !== "Tab") return;
+      var items = menuFocusables();
+      var first = items[0];
+      var last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      } else if (items.indexOf(document.activeElement) === -1) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
+
+    document.addEventListener("click", function (e) {
+      if (isMenuOpen() && !nav.contains(e.target) && !menuBtn.contains(e.target)) closeMenu(false);
+    });
+
+    var onBreakpoint = function (e) {
+      if (e.matches && isMenuOpen()) closeMenu(false);
+    };
+    if (desktopQuery.addEventListener) desktopQuery.addEventListener("change", onBreakpoint);
+    else if (desktopQuery.addListener) desktopQuery.addListener(onBreakpoint);
+  }
+
+  /* ---------- Active section in nav ---------- */
+  var navLinks = document.querySelectorAll(".nav-link[data-section]");
+  var sections = Array.prototype.map.call(navLinks, function (link) {
+    return document.getElementById(link.getAttribute("data-section"));
+  }).filter(Boolean);
+
+  function setActive(id) {
+    navLinks.forEach(function (link) {
+      var on = link.getAttribute("data-section") === id;
+      link.classList.toggle("active", on);
+      if (on) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    });
+  }
+
+  if ("IntersectionObserver" in window && sections.length) {
+    var visible = {};
+    var sectionObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        visible[entry.target.id] = entry.isIntersecting;
+      });
+      var current = null;
+      for (var i = 0; i < sections.length; i++) {
+        if (visible[sections[i].id]) { current = sections[i].id; break; }
+      }
+      setActive(current);
+    }, { rootMargin: "-45% 0px -50% 0px", threshold: 0 });
+    sections.forEach(function (s) { sectionObserver.observe(s); });
+  }
+
+  /* ---------- Reveal on scroll ---------- */
+  var reveals = document.querySelectorAll(".reveal");
+
+  if (reduceMotion || !("IntersectionObserver" in window)) {
+    reveals.forEach(function (el) { el.classList.add("in"); });
+  } else {
+    var revealObserver = new IntersectionObserver(function (entries) {
+      var batch = entries.filter(function (entry) { return entry.isIntersecting; });
+      batch.forEach(function (entry, i) {
+        var el = entry.target;
+        var delay = Math.min(i, 5) * 70;
+        el.style.setProperty("--delay", delay + "ms");
+        el.classList.add("in");
+        setTimeout(function () { el.style.removeProperty("--delay"); }, delay + 550);
+        revealObserver.unobserve(entry.target);
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    reveals.forEach(function (el) { revealObserver.observe(el); });
+  }
 })();
