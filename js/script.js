@@ -1,11 +1,30 @@
 /* ============================================================
-   Vasu Singh — Portfolio
+   Vasu Singh / Portfolio
    Section navigation, mobile sidebar, card tilt,
-   contact form, accent switcher
+   accent switcher
    ============================================================ */
 
 (function () {
   "use strict";
+
+  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const reduceMotion = motionQuery.matches;
+
+  function storageGet(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function storageSet(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch (err) {
+      /* private mode */
+    }
+  }
 
   /* ---------- Section navigation (scroll + click) ---------- */
   const navLinks = document.querySelectorAll(".nav-link[data-section]");
@@ -21,7 +40,10 @@
   function scrollToSection(id) {
     const target = document.getElementById(id);
     if (!target) return;
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    target.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "start",
+    });
     setActiveNav(id);
   }
 
@@ -31,7 +53,7 @@
       if (!id) return;
       e.preventDefault();
       scrollToSection(id);
-      if (aside.classList.contains("open")) closeAside();
+      if (aside && aside.classList.contains("open")) closeAside();
     });
   });
 
@@ -39,7 +61,7 @@
   let scrollTicking = false;
   function updateActiveOnScroll() {
     const offset = window.innerHeight * 0.35;
-    let current = sections[0]?.id;
+    let current = sections[0] && sections[0].id;
     sections.forEach((section) => {
       if (section.offsetTop - offset <= window.scrollY) {
         current = section.id;
@@ -68,13 +90,19 @@
   const navToggler = document.querySelector(".nav-toggler");
 
   function openAside() {
+    if (!aside || !navToggler) return;
     aside.classList.add("open");
-    navToggler.innerHTML = '<i class="fas fa-times"></i>';
+    navToggler.setAttribute("aria-expanded", "true");
+    navToggler.setAttribute("aria-label", "Close navigation");
   }
+
   function closeAside() {
+    if (!aside || !navToggler) return;
     aside.classList.remove("open");
-    navToggler.innerHTML = '<i class="fas fa-bars"></i>';
+    navToggler.setAttribute("aria-expanded", "false");
+    navToggler.setAttribute("aria-label", "Open navigation");
   }
+
   if (navToggler) {
     navToggler.addEventListener("click", () => {
       aside.classList.contains("open") ? closeAside() : openAside();
@@ -82,107 +110,46 @@
   }
 
   /* ---------- Card 3D tilt on mousemove ---------- */
-  const tiltCards = document.querySelectorAll(".card");
-  const MAX_TILT = 6;
+  if (!reduceMotion) {
+    const tiltCards = document.querySelectorAll(".card");
+    const MAX_TILT = 6;
 
-  tiltCards.forEach((card) => {
-    card.addEventListener("mousemove", (e) => {
-      const rect = card.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width - 0.5;
-      const y = (e.clientY - rect.top) / rect.height - 0.5;
-      card.style.transform =
-        `perspective(900px) rotateY(${x * MAX_TILT}deg) rotateX(${-y * MAX_TILT}deg) translateY(-3px)`;
-    });
-    card.addEventListener("mouseleave", () => {
-      card.style.transform = "";
-    });
-  });
-
-  /* ---------- Contact form ---------- */
-  // TODO: To send emails silently in-page, create a free Formspree form
-  // (https://formspree.io) pointed at mailvasusingh@gmail.com and replace
-  // the placeholder below with your endpoint, e.g. 'https://formspree.io/f/xxxxxxxx'.
-  // While left as the placeholder, the form gracefully falls back to a
-  // pre-filled mailto: link in the visitor's email client.
-  const FORMSPREE_ENDPOINT = 'YOUR_FORMSPREE_ENDPOINT';
-
-  const form = document.getElementById("contactForm");
-  const formNote = document.getElementById("formNote");
-  const submitBtn = document.getElementById("cf-submit");
-
-  function setNote(message, type) {
-    formNote.textContent = message;
-    formNote.className = "form-note" + (type ? " " + type : "");
-  }
-
-  function setLoading(isLoading) {
-    if (!submitBtn) return;
-    if (isLoading) {
-      submitBtn.disabled = true;
-      submitBtn.dataset.label = submitBtn.innerHTML;
-      submitBtn.innerHTML = '<span class="spinner"></span> Sending...';
-    } else {
-      submitBtn.disabled = false;
-      if (submitBtn.dataset.label) submitBtn.innerHTML = submitBtn.dataset.label;
-    }
-  }
-
-  if (form) {
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-
-      const name = form.name.value.trim();
-      const email = form.email.value.trim();
-      const subject = form.subject.value.trim();
-      const message = form.message.value.trim();
-
-      if (!name || !email || !subject || !message) {
-        setNote("Please fill in all fields.", "error");
-        return;
-      }
-
-      // Fallback: no Formspree endpoint configured -> open mail client.
-      if (!FORMSPREE_ENDPOINT || FORMSPREE_ENDPOINT === "YOUR_FORMSPREE_ENDPOINT") {
-        const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
-        window.location.href =
-          `mailto:mailvasusingh@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-        setNote("Opening your email client...", "success");
-        form.reset();
-        return;
-      }
-
-      setLoading(true);
-      setNote("", "");
-
-      fetch(FORMSPREE_ENDPOINT, {
-        method: "POST",
-        headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, subject, message }),
-      })
-        .then((res) => {
-          setLoading(false);
-          if (res.ok) {
-            form.reset();
-            setNote("Thanks — your message has been sent. I'll be in touch soon.", "success");
-          } else {
-            setNote("Something went wrong. Please email me directly.", "error");
-          }
-        })
-        .catch(() => {
-          setLoading(false);
-          setNote("Network error. Please email me directly.", "error");
-        });
+    tiltCards.forEach((card) => {
+      card.addEventListener("mousemove", (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        card.style.transform =
+          "perspective(900px) rotateY(" +
+          x * MAX_TILT +
+          "deg) rotateX(" +
+          -y * MAX_TILT +
+          "deg) translateY(-3px)";
+      });
+      card.addEventListener("mouseleave", () => {
+        card.style.transform = "";
+      });
     });
   }
 
-  /* ---------- Accent switcher (re-imagined skin switcher) ---------- */
+  /* ---------- Accent switcher ---------- */
   const themeSwitcher = document.getElementById("themeSwitcher");
   const themeToggler = document.getElementById("themeToggler");
+  const themePanel = document.getElementById("themePanel");
   const swatches = document.querySelectorAll(".swatch");
   const root = document.documentElement;
 
+  function setThemeOpen(open) {
+    if (!themeSwitcher || !themeToggler) return;
+    themeSwitcher.classList.toggle("open", open);
+    themeToggler.setAttribute("aria-expanded", open ? "true" : "false");
+    if (themePanel) themePanel.setAttribute("aria-hidden", open ? "false" : "true");
+  }
+
   if (themeToggler) {
-    themeToggler.addEventListener("click", () => themeSwitcher.classList.toggle("open"));
+    themeToggler.addEventListener("click", () => {
+      setThemeOpen(!themeSwitcher.classList.contains("open"));
+    });
   }
 
   function applyAccent(accent, accentDim) {
@@ -190,24 +157,38 @@
     root.style.setProperty("--accent-dim", accentDim);
   }
 
-  const savedAccent = localStorage.getItem("vs-accent");
-  const savedAccentDim = localStorage.getItem("vs-accent-dim");
+  function syncSwatchPressed() {
+    swatches.forEach((s) => {
+      s.setAttribute("aria-pressed", s.classList.contains("active") ? "true" : "false");
+    });
+  }
+
+  const savedAccent = storageGet("vs-accent");
+  const savedAccentDim = storageGet("vs-accent-dim");
   if (savedAccent && savedAccentDim) {
     applyAccent(savedAccent, savedAccentDim);
     swatches.forEach((s) =>
       s.classList.toggle("active", s.getAttribute("data-accent") === savedAccent)
     );
   }
+  syncSwatchPressed();
 
   swatches.forEach((swatch) => {
     swatch.addEventListener("click", function () {
       const accent = this.getAttribute("data-accent");
       const accentDim = this.getAttribute("data-accent-dim");
       applyAccent(accent, accentDim);
-      localStorage.setItem("vs-accent", accent);
-      localStorage.setItem("vs-accent-dim", accentDim);
+      storageSet("vs-accent", accent);
+      storageSet("vs-accent-dim", accentDim);
       swatches.forEach((s) => s.classList.remove("active"));
       this.classList.add("active");
+      syncSwatchPressed();
     });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (aside && aside.classList.contains("open")) closeAside();
+    if (themeSwitcher && themeSwitcher.classList.contains("open")) setThemeOpen(false);
   });
 })();
