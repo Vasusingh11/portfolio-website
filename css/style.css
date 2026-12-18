@@ -473,6 +473,39 @@ p { max-width: 68ch; }
 .resp h4 { margin-bottom: 0.35rem; }
 .resp p { color: var(--muted); font-size: 0.98rem; }
 
+.assignment {
+  margin-top: 2.25rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--line);
+}
+.assignment-title {
+  margin-top: 0.5rem;
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+.assignment-summary { margin-top: 0.6rem; color: var(--muted); }
+.assignment-list {
+  display: grid;
+  gap: 0.6rem 2.5rem;
+  margin-top: 1.25rem;
+}
+.assignment-list li {
+  position: relative;
+  padding-left: 1.1rem;
+  color: var(--muted);
+  font-size: 0.98rem;
+}
+.assignment-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.7em;
+  width: 6px;
+  height: 1px;
+  background: var(--accent-2);
+}
+
 .role-grid, .lead-grid {
   display: grid;
   gap: 1.25rem;
@@ -642,7 +675,7 @@ p { max-width: 68ch; }
   .pillar { border-bottom: 0; padding: 1.75rem 1.5rem 1.75rem 0; }
   .pillar + .pillar { border-left: 1px solid var(--line); padding-left: 1.5rem; }
 
-  .resp-grid { grid-template-columns: repeat(2, 1fr); }
+  .resp-grid, .assignment-list { grid-template-columns: repeat(2, 1fr); }
   .role-grid, .lead-grid { grid-template-columns: repeat(2, 1fr); }
 
   .work-grid { grid-template-columns: repeat(2, 1fr); }
