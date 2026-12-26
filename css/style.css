@@ -473,18 +473,8 @@ p { max-width: 68ch; }
 .resp h4 { margin-bottom: 0.35rem; }
 .resp p { color: var(--muted); font-size: 0.98rem; }
 
-.assignment {
-  margin-top: 2.25rem;
-  padding-top: 2rem;
-  border-top: 1px solid var(--line);
-}
-.assignment-title {
-  margin-top: 0.5rem;
-  font-family: var(--serif);
-  font-size: 1.3rem;
-  font-weight: 600;
-}
-.assignment-summary { margin-top: 0.6rem; color: var(--muted); }
+.feature-card + .feature-card { margin-top: 1.25rem; }
+
 .assignment-list {
   display: grid;
   gap: 0.6rem 2.5rem;
@@ -514,6 +504,30 @@ p { max-width: 68ch; }
 .role-card h3 { margin-top: 0.5rem; font-size: 1.2rem; }
 .role-card h3:first-child { margin-top: 0; }
 .role-card > p:last-child { margin-top: 0.9rem; color: var(--muted); font-size: 0.98rem; }
+
+.levels {
+  margin: 1.1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.levels li {
+  position: relative;
+  padding: 0 0 1.25rem 1.4rem;
+  border-left: 1px solid var(--line);
+}
+.levels li:last-child { padding-bottom: 0; border-left-color: transparent; }
+.levels li::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 0.45em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-2);
+}
+.levels h4 { margin-top: 0.2rem; }
+.levels h4 + p { margin-top: 0.35rem; color: var(--muted); font-size: 0.98rem; }
 
 /* ---------- Work ---------- */
 .work-grid {
